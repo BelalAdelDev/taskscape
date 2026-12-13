@@ -100,8 +100,12 @@ function comesBefore(a, b) {
   }
   return a.line < b.line;
 }
-/** One row per group, hidden states left out, sorted by name (natural number order). */
-export function summarizeTasks(tasks, hidden = new Set()) {
+/**
+ * One row per group, hidden states left out, sorted by name (natural number order).
+ * `dateBasis` decides the start date: 'due' = earliest due date, 'done' = first done date
+ * (earliest due date while nothing in the group is done). The end date is always the latest done date.
+ */
+export function summarizeTasks(tasks, hidden = new Set(), dateBasis = 'due') {
   const groups = new Map();
   for (const t of tasks) {
     if (hidden.has(t.state)) continue;
@@ -111,10 +115,12 @@ export function summarizeTasks(tasks, hidden = new Set()) {
       g = {
         name: t.groupName ?? t.text.trim(),
         count: 0,
-        start: null,
-        end: null,
+        firstDue: null,
+        firstDone: null,
+        lastDone: null,
         states: {},
         variants: new Map(),
+        tags: new Map(),
         target: t,
       };
       groups.set(key, g);
@@ -123,16 +129,28 @@ export function summarizeTasks(tasks, hidden = new Set()) {
     g.states[t.state] = (g.states[t.state] ?? 0) + 1;
     const name = t.text.trim();
     g.variants.set(name, (g.variants.get(name) ?? 0) + 1);
-    if (t.due && (!g.start || t.due < g.start)) g.start = t.due;
-    if (t.done && (!g.end || t.done > g.end)) g.end = t.done;
+    for (const tag of t.tags) g.tags.set(tag, (g.tags.get(tag) ?? 0) + 1);
+    if (t.due && (!g.firstDue || t.due < g.firstDue)) g.firstDue = t.due;
+    if (t.done) {
+      if (!g.firstDone || t.done < g.firstDone) g.firstDone = t.done;
+      if (!g.lastDone || t.done > g.lastDone) g.lastDone = t.done;
+    }
     if (comesBefore(t, g.target)) g.target = t;
   }
+
   return [...groups.values()]
     .map((g) => ({
-      ...g,
+      name: g.name,
+      count: g.count,
+      start: dateBasis === 'done' ? (g.firstDone ?? g.firstDue) : g.firstDue,
+      end: g.lastDone,
+      states: g.states,
       variants: [...g.variants.entries()]
         .map(([name, count]) => ({ name, count }))
         .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)),
+      /** Distinct tags of the group, most common first. */
+      tags: [...g.tags.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([tag]) => tag),
+      target: g.target,
     }))
     .sort(
       (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }) || b.count - a.count,

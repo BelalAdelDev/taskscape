@@ -1,8 +1,9 @@
 /** The chart container: toolbar (view switch, similar-task grouping, state filters) plus the active view. */
 import { assignGroups } from '../core/grouping';
+import { themeColors } from '../core/settings';
 import { selectTasks, TASK_STATES } from '../core/tasks';
 import { buildGantt } from './gantt';
-import { makeButton } from './shared';
+import { makeButton, setHint } from './shared';
 import { buildSummary } from './summary';
 /**
  * Owns what should survive a re-render (the file changed, a filter was clicked):
@@ -24,12 +25,18 @@ export class TaskView {
     this.tasks = tasks;
     this.render();
   }
+  /** Redraw with the current tasks, e.g. after the settings changed. */
+  refresh() {
+    this.render();
+  }
   render() {
     const { root, params } = this;
+    const basis = this.ctx.settings.dateBasis;
     // keep keyboard focus on the same control across redraws
     const active = activeDocument.activeElement;
     const focusKey = active && root.contains(active) ? active.getAttribute('data-ts') : null;
     root.empty();
+    this.applyTheme();
     assignGroups(this.tasks, this.view === 'summary' && this.group); // similar-grouping is Summary-only
     const toolbarHost = root.createDiv();
     const bodyHost = root.createDiv();
@@ -37,14 +44,22 @@ export class TaskView {
       this.view === 'summary'
         ? buildSummary(
             bodyHost,
-            selectTasks(this.tasks, { start: params.start, end: params.end }),
+            selectTasks(this.tasks, { start: params.start, end: params.end }, basis),
             this.hidden,
             this.ctx,
           )
-        : buildGantt(bodyHost, selectTasks(this.tasks, params), this.hidden, this.ctx, this.scroll);
+        : buildGantt(bodyHost, selectTasks(this.tasks, params, basis), this.hidden, this.ctx, this.scroll);
     this.buildToolbar(toolbarHost, body.counts);
     body.afterAttach();
     if (focusKey) root.querySelector(`[data-ts="${focusKey}"]`)?.focus();
+  }
+  /** State colors from the settings (none = the Obsidian theme's own colors). */
+  applyTheme() {
+    const colors = themeColors(this.ctx.settings);
+    for (const state of TASK_STATES) {
+      if (colors) this.root.style.setProperty(`--ts-${state}`, colors[state]);
+      else this.root.style.removeProperty(`--ts-${state}`);
+    }
   }
   buildToolbar(parent, counts) {
     const bar = parent.createDiv({ cls: 'ts-toolbar' });
@@ -71,9 +86,9 @@ export class TaskView {
         attr: {
           'data-ts': 'group',
           'aria-checked': String(this.group),
-          title: 'Beta: treat tasks whose names differ only slightly as the same task',
         },
       });
+      setHint(toggle, 'Beta: treat tasks whose names differ only slightly as the same task');
       if (this.group) toggle.classList.add('is-on');
       toggle.createSpan({ cls: 'ts-switch' });
       toggle.appendText('Group similar');
@@ -87,12 +102,9 @@ export class TaskView {
     for (const state of TASK_STATES) {
       const off = this.hidden.has(state);
       const item = legend.createSpan({
-        attr: {
-          'data-ts': `state-${state}`,
-          'aria-pressed': String(!off),
-          title: off ? `Show ${state}` : `Hide ${state}`,
-        },
+        attr: { 'data-ts': `state-${state}`, 'aria-pressed': String(!off) },
       });
+      setHint(item, off ? `Show ${state}` : `Hide ${state}`);
       item.createEl('i', { cls: ['ts-dot', `ts-state-${state}`] });
       item.appendText(state);
       item.createEl('b', { text: String(counts[state]) });

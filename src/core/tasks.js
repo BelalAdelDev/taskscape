@@ -7,7 +7,8 @@ export function countStates(tasks) {
   return counts;
 }
 const TASK_LINE = /^[\s-]\s\[.\]\s*/;
-const TAG = /#\w+/g;
+// Tags as Obsidian reads them: letters, numbers, "_", "-" and "/" (nested tags), after whitespace.
+const TAG = /(^|\s)#([\p{L}\p{N}_/-]+)/gu;
 const DUE = /📅\s[\w-]+/gu;
 const DONE = /[❌✅]\s[\w-]+/gu;
 /**
@@ -19,14 +20,19 @@ export function parseTasks(markdown) {
   const tasks = [];
   markdown.split('\n').forEach((rawLine, line) => {
     if (!TASK_LINE.test(rawLine)) return;
-    const tags = rawLine.match(TAG)?.map((t) => t.slice(1)) ?? [];
+    const tags = [];
+    const withoutTags = rawLine.replace(TASK_LINE, '').replace(TAG, (match, lead, name) => {
+      if (/^\d+$/.test(name)) return match; // "#123" is not a tag
+      tags.push(name);
+      return lead;
+    });
     const due = rawLine.match(DUE)?.map((d) => d.replace(/📅\s*/u, '')) ?? [];
     const markers = rawLine.match(DONE) ?? [];
     const done = markers.map((d) => d.replace(/[❌✅]\s*/u, ''));
     let state = 'pending';
     if (markers[0]?.includes('✅')) state = due[0] === done[0] ? 'on-time' : 'postponed';
     else if (markers[0]?.includes('❌')) state = 'cancelled';
-    const text = rawLine.replace(TASK_LINE, '').replace(TAG, '').replace(DUE, '').replace(DONE, '').trim();
+    const text = withoutTags.replace(DUE, '').replace(DONE, '').replace(/\s+/g, ' ').trim();
     tasks.push({ text, raw: rawLine.trim(), line, due: due[0], done: done[0], state, tags });
   });
   return tasks;
@@ -36,21 +42,25 @@ const startOfDay = (value) => {
   d.setHours(0, 0, 0, 0);
   return d;
 };
-/** Either bound may be omitted (= unbounded). Compares the done date, else the due date. */
-export function filterDate(tasks, start, end) {
+/** The date a task is placed by: its done date (else its due date), or always its due date. */
+const taskDate = (t, basis) => (basis === 'due' ? t.due : (t.done ?? t.due));
+
+/** Either bound may be omitted (= unbounded). `basis` is 'done' (done date, else due date) or 'due'. */
+export function filterDate(tasks, start, end, basis = 'done') {
   const lo = start ? startOfDay(start) : null;
   const hi = end ? startOfDay(end) : null;
   return tasks.filter((t) => {
-    const when = startOfDay(t.done ?? t.due);
+    const when = startOfDay(taskDate(t, basis));
     if (isNaN(when.getTime())) return false;
     return (!lo || lo <= when) && (!hi || when <= hi);
   });
 }
-/** Date filter first, then the last `count` tasks ordered by done date, else due date. */
-export function selectTasks(tasks, { count, start, end } = {}) {
-  const list = start || end ? filterDate(tasks, start, end) : [...tasks];
+
+/** Date filter first, then the last `count` tasks ordered by the same date. */
+export function selectTasks(tasks, { count, start, end } = {}, basis = 'done') {
+  const list = start || end ? filterDate(tasks, start, end, basis) : [...tasks];
   const time = (t) => {
-    const d = new Date(t.done ?? t.due);
+    const d = new Date(taskDate(t, basis));
     return isNaN(d.getTime()) ? -Infinity : d.getTime();
   };
   list.sort((a, b) => time(a) - time(b)); // stable: file order kept for ties

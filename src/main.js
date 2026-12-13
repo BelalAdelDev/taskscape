@@ -2,6 +2,8 @@ import { MarkdownRenderChild, Notice, Plugin, TFile, normalizePath } from 'obsid
 import { parseTasks } from './core/tasks';
 import { openTaskInNote } from './navigate';
 import { parseBlockParams } from './core/params';
+import { mergeSettings } from './core/settings';
+import { TaskscapeSettingTab } from './settings-tab';
 import { Tooltip } from './ui/tooltip';
 import { TaskView } from './ui/view';
 /** One rendered ```taskscape block: reads the task file, draws it, and redraws when the file changes. */
@@ -23,11 +25,19 @@ class TaskscapeBlock extends MarkdownRenderChild {
       const params = parseBlockParams(this.blockText);
       this.source = params.source;
       this.tooltip = new Tooltip(this.box);
+      const plugin = this.plugin;
       this.view = new TaskView(
         this.box,
-        { tooltip: this.tooltip, openTask: (task) => void this.openTask(task) },
+        {
+          tooltip: this.tooltip,
+          openTask: (task) => void this.openTask(task),
+          get settings() {
+            return plugin.settings;
+          },
+        },
         params,
       );
+      this.plugin.blocks.add(this);
     } catch (err) {
       this.showMessage(errorText(err), true);
       return;
@@ -45,7 +55,12 @@ class TaskscapeBlock extends MarkdownRenderChild {
   onunload() {
     window.clearTimeout(this.timer);
     this.renderId++;
+    this.plugin.blocks.delete(this);
     this.tooltip?.destroy();
+  }
+  /** Redraw with the current settings (the task file is not read again). */
+  refresh() {
+    this.view?.refresh();
   }
   showMessage(text, isError) {
     this.box.empty();
@@ -85,9 +100,18 @@ class TaskscapeBlock extends MarkdownRenderChild {
 }
 const errorText = (err) => (err instanceof Error ? err.message : String(err));
 export default class TaskscapePlugin extends Plugin {
-  onload() {
+  settings = mergeSettings(null);
+  /** Every block currently on screen. */
+  blocks = new Set();
+  async onload() {
+    this.settings = mergeSettings(await this.loadData());
+    this.addSettingTab(new TaskscapeSettingTab(this.app, this));
     this.registerMarkdownCodeBlockProcessor('taskscape', (source, el, ctx) => {
       ctx.addChild(new TaskscapeBlock(this, source, el, ctx));
     });
+  }
+  async saveSettings() {
+    await this.saveData(this.settings);
+    this.blocks.forEach((block) => block.refresh());
   }
 }

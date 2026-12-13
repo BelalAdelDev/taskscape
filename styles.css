@@ -189,7 +189,7 @@
   position: fixed;
   z-index: var(--layer-tooltip, 1000);
   pointer-events: none;
-  max-width: 320px;
+  max-width: 360px;
   padding: 8px 10px;
   border-radius: var(--radius-s);
   background: var(--background-secondary);
@@ -211,12 +211,25 @@
   font-size: 11px;
   color: var(--text-faint);
 }
+.taskscape-tip .ts-tags { margin-top: 4px; }
+.taskscape-tip .ts-tip-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 4px;
+}
 .taskscape-tip .ts-tip-row {
   display: flex;
   justify-content: space-between;
+  align-items: baseline;
   gap: 16px;
 }
+.taskscape-tip .ts-tip-name {
+  min-width: 0;
+  overflow-wrap: anywhere; /* long words and addresses wrap instead of stretching the tooltip */
+}
 .taskscape-tip .ts-tip-count {
+  flex: none;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -257,6 +270,7 @@
   font-variant-numeric: tabular-nums;
 }
 .taskscape-root .ts-variants {
+  position: relative;
   font-size: 11px;
   color: var(--ts-muted);
   cursor: help;
@@ -270,3 +284,42 @@
 }
 .taskscape-root .ts-chips > span { display: inline-flex; align-items: center; }
 .taskscape-root .ts-chips .ts-dot { width: 8px; height: 8px; margin-right: 4px; }
+
+/* tags */
+.taskscape-root .ts-tags,
+.taskscape-tip .ts-tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.taskscape-root .ts-tag,
+.taskscape-tip .ts-tag {
+  padding: 0 6px;
+  border: 1px solid var(--tag-border-color, transparent);
+  border-radius: var(--radius-s);
+  background: var(--tag-background, var(--background-modifier-hover));
+  color: var(--tag-color, var(--text-muted));
+  font-size: 11px;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+.taskscape-root .ts-tag.is-highlight,
+.taskscape-tip .ts-tag.is-highlight {
+  border-color: transparent;
+  background: var(--interactive-accent);
+  color: var(--text-on-accent);
+  font-weight: 600;
+}
+
+/* text for screen readers only (used where a tooltip of our own already shows the same information) */
+.taskscape-root .ts-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

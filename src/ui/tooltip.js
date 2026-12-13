@@ -3,9 +3,12 @@ export class Tooltip {
   renderers = new WeakMap();
   doc = activeDocument;
   win = activeWindow;
-  seenConnected = false;
   destroyed = false;
-  /** `host` is the chart's container: the tooltip removes itself once the host leaves the page. */
+  /**
+   * `host` is the chart's container. The editor can detach it and attach it again (for example when the
+   * note scrolls away and back), so while it is detached the tooltip only hides. It is removed by destroy(),
+   * which the block calls when it unloads.
+   */
   constructor(host) {
     this.host = host;
     this.el = this.doc.body.createDiv({ cls: ['taskscape-tip', 'is-hidden'] });
@@ -17,9 +20,7 @@ export class Tooltip {
     this.win.addEventListener('blur', this.hide);
     this.observer =
       typeof IntersectionObserver === 'function'
-        ? new IntersectionObserver(() => {
-            if (this.hostIsAlive()) this.hide();
-          })
+        ? new IntersectionObserver(() => this.hide())
         : null;
     this.observer?.observe(host);
   }
@@ -41,17 +42,11 @@ export class Tooltip {
     this.observer?.disconnect();
     this.el.remove();
   }
-  /** False (and cleans up) once the host has been removed from the page, e.g. the note changed. */
-  hostIsAlive() {
-    if (this.host.isConnected) {
-      this.seenConnected = true;
-      return true;
-    }
-    if (this.seenConnected) this.destroy();
-    return false;
-  }
   onMove = (e) => {
-    if (!this.hostIsAlive()) return;
+    if (!this.host.isConnected) {
+      this.hide();
+      return;
+    }
     let render;
     const hit = e.target; // instanceOf() also works for nodes in pop-out windows
     for (let node = hit?.instanceOf(Element) ? hit : null; node && node !== this.host; node = node.parentElement) {
