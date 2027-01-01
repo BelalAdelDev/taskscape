@@ -23,9 +23,9 @@ export function buildGantt(parent, tasks, hidden, ctx, scroll) {
   body.style.setProperty('--ts-lane-h', laneHeight + 'px');
 
   days.forEach((day, i) => {
-    // a tick and a faint line on every Monday
+    // a tick and a faint line on every first day of the week
     const [y, m, d] = day.split('-').map(Number);
-    if (new Date(y, m - 1, d).getDay() !== 1) return;
+    if (new Date(y, m - 1, d).getDay() !== (settings.weekStart === 'sunday' ? 0 : 1)) return;
     ruler.createDiv({ cls: 'ts-tick', text: formatDate(day, settings.axisDateFormat) }).style.left = i * dayWidth + 'px';
     body.createDiv({ cls: 'ts-week' }).style.left = i * dayWidth + 'px';
   });

@@ -37,8 +37,17 @@ export function parseTasks(markdown) {
   });
   return tasks;
 }
+/**
+ * A YYYY-MM-DD date as that day at local midnight. (new Date('2026-10-23') means UTC midnight,
+ * which is still the previous evening in the Americas.) Anything else is passed to Date as it is.
+ */
+export function parseDay(value) {
+  if (value === undefined || value === null) return new Date(NaN);
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value));
+  return m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date(value);
+}
 const startOfDay = (value) => {
-  const d = new Date(value);
+  const d = parseDay(value);
   d.setHours(0, 0, 0, 0);
   return d;
 };
@@ -60,7 +69,7 @@ export function filterDate(tasks, start, end, basis = 'done') {
 export function selectTasks(tasks, { count, start, end } = {}, basis = 'done') {
   const list = start || end ? filterDate(tasks, start, end, basis) : [...tasks];
   const time = (t) => {
-    const d = new Date(taskDate(t, basis));
+    const d = parseDay(taskDate(t, basis));
     return isNaN(d.getTime()) ? -Infinity : d.getTime();
   };
   list.sort((a, b) => time(a) - time(b)); // stable: file order kept for ties

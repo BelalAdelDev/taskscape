@@ -108,6 +108,19 @@ export class TaskscapeSettingTab extends PluginSettingTab {
           }),
       );
 
+    new Setting(containerEl)
+      .setName('Week starts on')
+      .setDesc('Used by the "this week" range and for the week markers above the Gantt chart.')
+      .addDropdown((dropdown) =>
+        dropdown
+          .addOptions({ monday: 'Monday', sunday: 'Sunday' })
+          .setValue(s.weekStart)
+          .onChange(async (value) => {
+            s.weekStart = value;
+            await save();
+          }),
+      );
+
     formatSetting('Date format', 'How dates are shown in the Summary and in hover details.', 'dateFormat', 'YYYY-MM-DD');
     formatSetting('Axis date format', 'How the week markers above the Gantt chart are shown.', 'axisDateFormat', 'M/D');
 

@@ -8,12 +8,16 @@ export const DEFAULT_SETTINGS = {
   density: 'normal',
   /** 'done' (done date, else due date) or 'due'. */
   dateBasis: 'done',
+  /** First day of the week: 'monday' or 'sunday'. Used by the "this week" range and the Gantt week markers. */
+  weekStart: 'monday',
   /** Moment.js formats. */
   dateFormat: 'YYYY-MM-DD',
   axisDateFormat: 'M/D',
   showTags: true,
   /** Tag names separated by commas; "*" is a wildcard, e.g. "*-cyclic, auto". */
   highlightTags: '',
+  /** The note chosen last in the block builder, offered again next time. */
+  lastSource: '',
 };
 
 export const COLOR_PRESETS = {
@@ -46,10 +50,12 @@ export function mergeSettings(saved) {
     customColors: colors,
     density: oneOf(s.density, Object.keys(DENSITIES), d.density),
     dateBasis: oneOf(s.dateBasis, ['done', 'due'], d.dateBasis),
+    weekStart: oneOf(s.weekStart, ['monday', 'sunday'], d.weekStart),
     dateFormat: text(s.dateFormat, d.dateFormat),
     axisDateFormat: text(s.axisDateFormat, d.axisDateFormat),
     showTags: typeof s.showTags === 'boolean' ? s.showTags : d.showTags,
     highlightTags: typeof s.highlightTags === 'string' ? s.highlightTags : d.highlightTags,
+    lastSource: typeof s.lastSource === 'string' ? s.lastSource : d.lastSource,
   };
 }
 

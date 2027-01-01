@@ -323,3 +323,92 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* touch: no text selection or callout menu when pressing and holding a bar or the variants label */
+.taskscape-root .ts-bar,
+.taskscape-root .ts-variants {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* the form shown in an empty block */
+.taskscape-root .ts-builder {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 520px;
+  padding: 14px;
+  border: 1px solid var(--ts-border);
+  border-radius: var(--radius-m);
+  background: var(--ts-panel);
+}
+.taskscape-root .ts-builder .is-hidden { display: none; }
+.taskscape-root .ts-builder-title {
+  font-size: var(--font-ui-medium);
+  font-weight: 600;
+}
+.taskscape-root .ts-builder-sub,
+.taskscape-root .ts-builder-hint {
+  font-size: var(--font-ui-smaller);
+  color: var(--ts-muted);
+}
+.taskscape-root .ts-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.taskscape-root .ts-field label {
+  font-size: var(--font-ui-smaller);
+  color: var(--ts-muted);
+}
+.taskscape-root .ts-field input,
+.taskscape-root .ts-field select {
+  width: 100%;
+}
+.taskscape-root .ts-field-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.taskscape-root .ts-field-row > .ts-field { flex: 1 1 150px; }
+.taskscape-root .ts-field-error {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-error);
+}
+.taskscape-root .ts-field-error:empty { display: none; }
+.taskscape-root .ts-builder-preview {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-s);
+  background: var(--background-secondary);
+  font-family: var(--font-monospace);
+  font-size: var(--font-ui-smaller);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.taskscape-root .ts-builder-preview code {
+  background: none;
+  padding: 0;
+}
+.taskscape-root .ts-builder-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.taskscape-root .ts-builder-status {
+  font-size: var(--font-ui-smaller);
+  color: var(--ts-muted);
+}
+.taskscape-root .ts-builder-manual {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: var(--font-ui-smaller);
+}
+.taskscape-root .ts-builder-manual textarea {
+  width: 100%;
+  font-family: var(--font-monospace);
+}
+.taskscape-root .ts-builder-manual button { align-self: flex-start; }

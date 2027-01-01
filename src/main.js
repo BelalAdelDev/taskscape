@@ -1,6 +1,7 @@
-import { MarkdownRenderChild, Notice, Plugin, TFile, normalizePath } from 'obsidian';
+import { MarkdownRenderChild, Notice, Plugin } from 'obsidian';
 import { parseTasks } from './core/tasks';
-import { openTaskInNote } from './navigate';
+import { renderBuilder } from './builder';
+import { openTaskInNote, resolveNote } from './navigate';
 import { parseBlockParams } from './core/params';
 import { mergeSettings } from './core/settings';
 import { TaskscapeSettingTab } from './settings-tab';
@@ -21,6 +22,11 @@ class TaskscapeBlock extends MarkdownRenderChild {
     this.box = el.createDiv({ cls: 'taskscape-root' });
   }
   onload() {
+    // an empty block: offer a small form instead of an error
+    if (this.blockText.trim() === '') {
+      renderBuilder(this.box, { app: this.plugin.app, plugin: this.plugin, el: this.containerEl, ctx: this.mdContext });
+      return;
+    }
     try {
       const params = parseBlockParams(this.blockText);
       this.source = params.source;
@@ -69,17 +75,10 @@ class TaskscapeBlock extends MarkdownRenderChild {
       text: (isError ? 'Taskscape: ' : '') + text,
     });
   }
-  resolveFile(path) {
-    const { vault, metadataCache } = this.plugin.app;
-    let found = vault.getAbstractFileByPath(normalizePath(path));
-    if (!found && !/\.md$/i.test(path)) found = vault.getAbstractFileByPath(normalizePath(path + '.md'));
-    if (!found) found = metadataCache.getFirstLinkpathDest(path.replace(/\.md$/i, ''), this.mdContext.sourcePath);
-    return found instanceof TFile ? found : null;
-  }
   async render() {
     const id = ++this.renderId;
     try {
-      const file = this.resolveFile(this.source);
+      const file = resolveNote(this.plugin.app, this.source, this.mdContext.sourcePath);
       if (!file) return this.showMessage(`source file not found: ${this.source}`, true);
       this.file = file;
       const text = await this.plugin.app.vault.read(file);
@@ -109,6 +108,11 @@ export default class TaskscapePlugin extends Plugin {
     this.registerMarkdownCodeBlockProcessor('taskscape', (source, el, ctx) => {
       ctx.addChild(new TaskscapeBlock(this, source, el, ctx));
     });
+  }
+  /** Remembers the note chosen in the block form, so it is offered again next time. */
+  async rememberSource(source) {
+    this.settings.lastSource = source;
+    await this.saveData(this.settings);
   }
   async saveSettings() {
     await this.saveData(this.settings);

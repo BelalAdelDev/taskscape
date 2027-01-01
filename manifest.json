@@ -1,7 +1,7 @@
 {
   "id": "taskscape",
   "name": "Taskscape",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "minAppVersion": "1.4.4",
   "description": "Visualize your markdown tasks as a Gantt timeline or a grouped summary using a taskscape code block.",
   "author": "BelalAdelDev",

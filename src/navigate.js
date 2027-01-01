@@ -1,5 +1,5 @@
-/** Jump from the chart to a task's line in its note. */
-import { MarkdownView } from 'obsidian';
+/** Finding notes, and jumping from the chart to a task's line in its note. */
+import { MarkdownView, TFile, normalizePath } from 'obsidian';
 /** The recorded line if it still holds the task, else the nearest line with the same text. */
 function locateLine(editor, task) {
   const last = editor.lineCount() - 1;
@@ -34,4 +34,12 @@ export async function openTaskInNote(app, file, task) {
   editor.setSelection(from, to);
   editor.scrollIntoView({ from, to }, true);
   editor.focus();
+}
+/** Finds a note from a path (with or without .md) or a link name, as seen from the note `fromPath`. */
+export function resolveNote(app, path, fromPath) {
+  const { vault, metadataCache } = app;
+  let found = vault.getAbstractFileByPath(normalizePath(path));
+  if (!found && !/\.md$/i.test(path)) found = vault.getAbstractFileByPath(normalizePath(path + '.md'));
+  if (!found) found = metadataCache.getFirstLinkpathDest(path.replace(/\.md$/i, ''), fromPath);
+  return found instanceof TFile ? found : null;
 }

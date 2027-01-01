@@ -1,6 +1,6 @@
 /** Day-by-day timeline and Gantt lane packing. Pure. */
 import { byName, nameKey } from './grouping';
-import { emptyCounts } from './tasks';
+import { emptyCounts, parseDay } from './tasks';
 const dayKey = (d) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 /**
@@ -11,9 +11,9 @@ export function buildTimeline(tasks, today = new Date()) {
   if (tasks.length === 0) return {};
   const now = new Date(today);
   now.setHours(0, 0, 0, 0);
-  const dueDates = tasks.map((t) => new Date(t.due)).filter((d) => !isNaN(d.getTime()));
+  const dueDates = tasks.map((t) => parseDay(t.due)).filter((d) => !isNaN(d.getTime()));
   if (dueDates.length === 0) return {};
-  const doneDates = tasks.map((t) => new Date(t.done ?? now)).filter((d) => !isNaN(d.getTime()));
+  const doneDates = tasks.map((t) => parseDay(t.done ?? now)).filter((d) => !isNaN(d.getTime()));
   const first = new Date(Math.min(...dueDates.map((d) => d.getTime())));
   first.setHours(0, 0, 0, 0);
   const latest = doneDates.length ? new Date(Math.max(...doneDates.map((d) => d.getTime()))) : new Date(now);
@@ -25,9 +25,9 @@ export function buildTimeline(tasks, today = new Date()) {
     current.setHours(0, 0, 0, 0);
     timeline[dayKey(current)] = tasks
       .filter((t) => {
-        const due = new Date(t.due);
+        const due = parseDay(t.due);
         due.setHours(0, 0, 0, 0);
-        const done = new Date(t.done ?? now);
+        const done = parseDay(t.done ?? now);
         done.setHours(0, 0, 0, 0);
         return due <= current && done >= current;
       })

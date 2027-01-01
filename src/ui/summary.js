@@ -46,7 +46,7 @@ export function buildSummary(parent, tasks, hidden, ctx) {
       // No aria-label (Obsidian would show a second tooltip): hidden text for screen readers instead.
       const variants = el.createSpan({ cls: 'ts-variants', text: `(${row.variants.length} variants)` });
       variants.createSpan({ cls: 'ts-sr', text: row.variants.map((v) => `${v.name} ×${v.count}`).join(', ') });
-      ctx.tooltip.register(variants, (tip) => renderVariants(tip, row.variants));
+      ctx.tooltip.register(variants, (tip) => renderVariants(tip, row.variants), { tap: true });
     }
 
     const chips = el.createSpan({ cls: 'ts-chips' });

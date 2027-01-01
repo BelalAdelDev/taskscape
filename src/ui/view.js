@@ -1,5 +1,6 @@
 /** The chart container: toolbar (view switch, similar-task grouping, state filters) plus the active view. */
 import { assignGroups } from '../core/grouping';
+import { resolveRange } from '../core/range';
 import { themeColors } from '../core/settings';
 import { selectTasks, TASK_STATES } from '../core/tasks';
 import { buildGantt } from './gantt';
@@ -31,7 +32,9 @@ export class TaskView {
   }
   render() {
     const { root, params } = this;
-    const basis = this.ctx.settings.dateBasis;
+    const { dateBasis: basis, weekStart } = this.ctx.settings;
+    // a range such as "last 7 days" is worked out again on every draw, so it always means "now"
+    const { start, end } = params.range ? resolveRange(params.range, new Date(), weekStart) : params;
     // keep keyboard focus on the same control across redraws
     const active = activeDocument.activeElement;
     const focusKey = active && root.contains(active) ? active.getAttribute('data-ts') : null;
@@ -44,11 +47,11 @@ export class TaskView {
       this.view === 'summary'
         ? buildSummary(
             bodyHost,
-            selectTasks(this.tasks, { start: params.start, end: params.end }, basis),
+            selectTasks(this.tasks, { start, end }, basis),
             this.hidden,
             this.ctx,
           )
-        : buildGantt(bodyHost, selectTasks(this.tasks, params, basis), this.hidden, this.ctx, this.scroll);
+        : buildGantt(bodyHost, selectTasks(this.tasks, { count: params.count, start, end }, basis), this.hidden, this.ctx, this.scroll);
     this.buildToolbar(toolbarHost, body.counts);
     body.afterAttach();
     if (focusKey) root.querySelector(`[data-ts="${focusKey}"]`)?.focus();
